@@ -2,10 +2,11 @@ name: Post trader mindset to Instagram
 
 on:
   schedule:
-    # Arizona time (UTC-7 all year, no daylight saving): 8am, 11am, 3pm
-    - cron: "0 15 * * *"
-    - cron: "0 18 * * *"
-    - cron: "0 22 * * *"
+    # Arizona time (UTC-7 all year, no daylight saving): ~8:07am, 11:07am, 3:07pm
+    # (off the top of the hour, where GitHub often delays or drops scheduled runs)
+    - cron: "7 15 * * *"
+    - cron: "7 18 * * *"
+    - cron: "7 22 * * *"
   workflow_dispatch: {}
 
 concurrency:
