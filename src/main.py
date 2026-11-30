@@ -47,7 +47,8 @@ def main() -> None:
     post = json.load(open("posts/pending.json"))
     url = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/{post['image']}"
     media_id = publish(url, post["caption_full"])
-    history.append({"date": post["image"][:13], "quote": post["quote"], "audience": post["audience"], "media_id": media_id})
+    history.append({"date": post["image"][:13], "quote": post["quote"], "audience": post["audience"],
+                    "image": post["image"], "caption": post["caption_full"], "media_id": media_id})
     json.dump(history, open(HISTORY, "w"), indent=2)
     os.remove("posts/pending.json")
     print("Published", media_id)
