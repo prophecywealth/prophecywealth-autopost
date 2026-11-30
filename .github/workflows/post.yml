@@ -1,0 +1,51 @@
+name: Post trader mindset to Instagram
+
+on:
+  schedule:
+    # Arizona time (UTC-7 all year, no daylight saving): 8am, 11am, 3pm
+    - cron: "0 15 * * *"
+    - cron: "0 18 * * *"
+    - cron: "0 22 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: Generate and render
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python src/main.py --stage prepare
+
+      - name: Commit image so Instagram can fetch it
+        run: |
+          git config user.name "autopost-bot"
+          git config user.email "autopost-bot@users.noreply.github.com"
+          git add posts
+          git commit -m "Add post image"
+          git push
+          sleep 20
+
+      - name: Publish to Instagram
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/posts
+        run: |
+          python src/main.py --stage publish
+          git add -A posts
+          git commit -m "Record published post"
+          git push

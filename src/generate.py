@@ -1,0 +1,76 @@
+"""Generate one "mindset of a trader" post (quote + caption) with Claude."""
+import json
+import os
+import random
+
+import anthropic
+
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+
+TRADER_THEMES = [
+    "discipline and following your trading plan",
+    "patience and waiting for your setup",
+    "accepting losses as a cost of doing business",
+    "risk management before profit",
+    "controlling fear and greed",
+    "avoiding revenge trading",
+    "journaling and reviewing your trades",
+    "process over outcome",
+    "consistency beats big wins",
+    "detaching self-worth from P&L",
+    "the long game and compounding",
+    "overtrading and knowing when to sit out",
+]
+
+ENTREPRENEUR_THEMES = [
+    "taking calculated risks",
+    "resilience after failure",
+    "consistency and showing up daily",
+    "long-term vision over quick wins",
+    "managing cash and protecting your downside",
+    "decisive action versus overthinking",
+    "learning from customers and feedback",
+    "focus and saying no to distractions",
+    "building systems instead of relying on motivation",
+    "patience while compounding effort",
+    "owning your decisions and outcomes",
+    "staying calm under pressure",
+]
+
+AUDIENCES = {"trader": TRADER_THEMES, "entrepreneur": ENTREPRENEUR_THEMES}
+
+SYSTEM = """You write Instagram posts for Prophecy Wealth (@prophecywealth), a brand teaching the
+mindset of disciplined traders and entrepreneurs.
+Voice: calm, confident, mentor-like. No hype, no promises of profits, no financial advice,
+no specific tickers or price predictions. Original wording only (never quote real people).
+Return ONLY JSON with keys:
+  "quote":    a punchy line for the image, max 18 words
+  "caption":  2-4 short paragraphs expanding the idea, ending with a question to drive comments
+  "hashtags": 10-15 relevant hashtags as a list of strings without '#'"""
+
+
+def generate_post(audience: str | None = None, avoid: list[str] | None = None) -> dict:
+    audience = audience or random.choice(list(AUDIENCES))
+    theme = random.choice(AUDIENCES[audience])
+    prompt = f"Audience: {audience}s. Theme: {theme}."
+    if avoid:
+        prompt += "\nDo not repeat these recent quotes:\n- " + "\n- ".join(avoid[-30:])
+    client = anthropic.Anthropic()
+    msg = client.messages.create(
+        model=MODEL,
+        max_tokens=1000,
+        system=SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    text = msg.content[0].text.strip()
+    text = text[text.find("{"): text.rfind("}") + 1]
+    post = json.loads(text)
+    post["theme"] = theme
+    post["audience"] = audience
+    return post
+
+
+def full_caption(post: dict) -> str:
+    tags = " ".join("#" + t.lstrip("#") for t in post["hashtags"])
+    disclaimer = "Educational content only. Not financial advice."
+    return f"{post['caption']}\n\n{disclaimer}\n\n{tags}"[:2200]

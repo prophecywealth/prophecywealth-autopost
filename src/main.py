@@ -1,0 +1,57 @@
+"""Generate, render, and publish one post.
+
+Usage:
+  python src/main.py --dry-run      # generate + render only, no publishing
+  python src/main.py                # full run (used by the scheduled workflow)
+
+The image must be at a public URL for Instagram to fetch it. The workflow commits
+the image to this repo's posts/ folder, and IMAGE_BASE_URL points at its raw URL,
+e.g. https://raw.githubusercontent.com/<owner>/<repo>/main/posts
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from generate import full_caption, generate_post  # noqa: E402
+from render import render  # noqa: E402
+
+HISTORY = "posts/history.json"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--stage", choices=["prepare", "publish"], help="split run for the workflow")
+    args = ap.parse_args()
+
+    os.makedirs("posts", exist_ok=True)
+    history = json.load(open(HISTORY)) if os.path.exists(HISTORY) else []
+
+    if args.stage != "publish":
+        # Alternate audiences post by post: trader, entrepreneur, trader, ...
+        audience = "entrepreneur" if history and history[-1].get("audience") == "trader" else "trader"
+        post = generate_post(audience, avoid=[h["quote"] for h in history])
+        stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
+        post["image"] = f"{stamp}.jpg"
+        render(post["quote"], f"posts/{post['image']}", label=f"{audience.upper()} MINDSET")
+        post["caption_full"] = full_caption(post)
+        json.dump(post, open("posts/pending.json", "w"), indent=2)
+        print(json.dumps(post, indent=2))
+        if args.dry_run or args.stage == "prepare":
+            return
+
+    from instagram import publish
+    post = json.load(open("posts/pending.json"))
+    url = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/{post['image']}"
+    media_id = publish(url, post["caption_full"])
+    history.append({"date": post["image"][:13], "quote": post["quote"], "audience": post["audience"], "media_id": media_id})
+    json.dump(history, open(HISTORY, "w"), indent=2)
+    os.remove("posts/pending.json")
+    print("Published", media_id)
+
+
+if __name__ == "__main__":
+    main()
