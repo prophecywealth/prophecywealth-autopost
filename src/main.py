@@ -31,6 +31,12 @@ def main() -> None:
     history = json.load(open(HISTORY)) if os.path.exists(HISTORY) else []
 
     if args.stage != "publish":
+        # Skip if something was posted recently (e.g. a late GitHub run after a manual catch-up).
+        if history and not args.dry_run:
+            last = dt.datetime.strptime(history[-1]["date"], "%Y%m%d-%H%M")
+            if dt.datetime.utcnow() - last < dt.timedelta(minutes=100):
+                print("Posted less than 100 minutes ago; skipping this run.")
+                return
         # Alternate audiences post by post: trader, entrepreneur, trader, ...
         audience = "entrepreneur" if history and history[-1].get("audience") == "trader" else "trader"
         post = generate_post(audience, avoid=[h["quote"] for h in history])
