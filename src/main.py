@@ -15,7 +15,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from generate import full_caption, generate_post  # noqa: E402
+from generate import LABELS, ROTATION, full_caption, generate_post  # noqa: E402
 from render import render  # noqa: E402
 
 HISTORY = "posts/history.json"
@@ -37,12 +37,13 @@ def main() -> None:
             if dt.datetime.utcnow() - last < dt.timedelta(minutes=100):
                 print("Posted less than 100 minutes ago; skipping this run.")
                 return
-        # Alternate audiences post by post: trader, entrepreneur, trader, ...
-        audience = "entrepreneur" if history and history[-1].get("audience") == "trader" else "trader"
+        # Rotate post by post: trader, entrepreneur, law of attraction, trader, ...
+        last = history[-1].get("audience") if history else None
+        audience = ROTATION[(ROTATION.index(last) + 1) % len(ROTATION)] if last in ROTATION else ROTATION[0]
         post = generate_post(audience, avoid=[h["quote"] for h in history])
         stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
         post["image"] = f"{stamp}.jpg"
-        render(post["quote"], f"posts/{post['image']}", label=f"{audience.upper()} MINDSET")
+        render(post["quote"], f"posts/{post['image']}", label=LABELS[audience])
         post["caption_full"] = full_caption(post)
         json.dump(post, open("posts/pending.json", "w"), indent=2)
         print(json.dumps(post, indent=2))

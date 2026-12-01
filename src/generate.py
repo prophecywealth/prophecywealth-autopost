@@ -37,10 +37,33 @@ ENTREPRENEUR_THEMES = [
     "staying calm under pressure",
 ]
 
-AUDIENCES = {"trader": TRADER_THEMES, "entrepreneur": ENTREPRENEUR_THEMES}
+LOA_THEMES = [
+    "clarity of intention and writing down what you want",
+    "gratitude as a daily practice",
+    "belief paired with consistent action",
+    "visualizing the person you are becoming",
+    "letting go of scarcity thinking",
+    "aligning daily habits with your goals",
+    "patience and trust while results take shape",
+    "self-talk and the stories you repeat",
+    "attracting opportunity by being prepared",
+    "energy, focus and what you give attention to",
+    "abundance mindset without entitlement",
+    "acting as if: becoming the future version of you today",
+]
+
+AUDIENCES = {"trader": TRADER_THEMES, "entrepreneur": ENTREPRENEUR_THEMES, "law of attraction": LOA_THEMES}
+ROTATION = ["trader", "entrepreneur", "law of attraction"]
+LABELS = {"trader": "TRADER MINDSET", "entrepreneur": "ENTREPRENEUR MINDSET", "law of attraction": "LAW OF ATTRACTION"}
+TOPICS = {
+    "trader": "Topic: the mindset of a disciplined trader.",
+    "entrepreneur": "Topic: the mindset of a disciplined entrepreneur.",
+    "law of attraction": ("Topic: law of attraction and manifestation. Always pair belief and intention "
+                          "with action, habits and preparation; never suggest wishing alone brings money or results."),
+}
 
 SYSTEM = """You write Instagram posts for Prophecy Wealth (@prophecywealth), a brand teaching the
-mindset of disciplined traders and entrepreneurs.
+mindset of disciplined traders and entrepreneurs, plus law of attraction / manifestation.
 Voice: calm, confident, mentor-like. No hype, no promises of profits, no financial advice,
 no specific tickers or price predictions. Original wording only (never quote real people).
 Return ONLY JSON with keys:
@@ -52,7 +75,7 @@ Return ONLY JSON with keys:
 def generate_post(audience: str | None = None, avoid: list[str] | None = None) -> dict:
     audience = audience or random.choice(list(AUDIENCES))
     theme = random.choice(AUDIENCES[audience])
-    prompt = f"Audience: {audience}s. Theme: {theme}."
+    prompt = f"{TOPICS[audience]} Theme: {theme}."
     if avoid:
         prompt += "\nDo not repeat these recent quotes:\n- " + "\n- ".join(avoid[-30:])
     client = anthropic.Anthropic()
