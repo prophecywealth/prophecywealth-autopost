@@ -19,6 +19,7 @@ from generate import LABELS, ROTATION, full_caption, generate_post  # noqa: E402
 from render import render  # noqa: E402
 
 HISTORY = "posts/history.json"
+SLOT_HOURS_UTC = (15, 18, 22)  # 8am, 11am, 3pm Arizona (UTC-7, no daylight saving)
 
 
 def main() -> None:
@@ -31,11 +32,20 @@ def main() -> None:
     history = json.load(open(HISTORY)) if os.path.exists(HISTORY) else []
 
     if args.stage != "publish":
-        # Skip if something was posted recently (e.g. a late GitHub run after a manual catch-up).
-        if history and not args.dry_run:
-            last = dt.datetime.strptime(history[-1]["date"], "%Y%m%d-%H%M")
-            if dt.datetime.utcnow() - last < dt.timedelta(minutes=100):
-                print("Posted less than 100 minutes ago; skipping this run.")
+        # One post per slot (8am, 11am, 3pm Arizona = 15, 18, 22 UTC). GitHub's cron often
+        # fires late, so skip if this slot already has a post, and skip stale scheduled runs.
+        if not args.dry_run:
+            now = dt.datetime.utcnow()
+            slots = [now.replace(hour=h, minute=0, second=0, microsecond=0) - dt.timedelta(days=d)
+                     for d in (0, 1) for h in SLOT_HOURS_UTC]
+            slot = max(t for t in slots if t <= now)
+            if history:
+                last = dt.datetime.strptime(history[-1]["date"], "%Y%m%d-%H%M")
+                if last >= slot - dt.timedelta(minutes=15):
+                    print("This slot already has a post; skipping.")
+                    return
+            if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and now - slot > dt.timedelta(minutes=90):
+                print("Scheduled run arrived too late for its slot; skipping.")
                 return
         # Rotate post by post: trader, entrepreneur, law of attraction, trader, ...
         last = history[-1].get("audience") if history else None
