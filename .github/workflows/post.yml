@@ -1,12 +1,8 @@
 name: Post trader mindset to Instagram
 
 on:
-  schedule:
-    # Arizona time (UTC-7 all year, no daylight saving): ~8:07am, 11:07am, 3:07pm
-    # (off the top of the hour, where GitHub often delays or drops scheduled runs)
-    - cron: "7 15 * * *"
-    - cron: "7 18 * * *"
-    - cron: "7 22 * * *"
+  # Started by the Prophecy Wealth scheduled task at 8:02, 11:02 and 3:02 Arizona time.
+  # GitHub's own cron was dropped: it ran up to an hour late and posted off-schedule.
   workflow_dispatch: {}
 
 concurrency:
