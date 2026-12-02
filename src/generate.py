@@ -69,7 +69,8 @@ no specific tickers or price predictions. Original wording only (never quote rea
 Return ONLY JSON with keys:
   "quote":    a punchy line for the image, max 18 words
   "caption":  2-4 short paragraphs expanding the idea, ending with a question to drive comments
-  "hashtags": 10-15 relevant hashtags as a list of strings without '#'"""
+              (no disclaimer and no hashtags in the caption; those are added automatically)
+  "hashtags": 10-15 hashtags relevant to THIS post's topic only, as a list of strings without '#'"""
 
 
 def generate_post(audience: str | None = None, avoid: list[str] | None = None) -> dict:
