@@ -95,6 +95,9 @@ def generate_post(audience: str | None = None, avoid: list[str] | None = None) -
 
 
 def full_caption(post: dict) -> str:
-    tags = " ".join("#" + t.lstrip("#") for t in post["hashtags"])
+    tags = [t.lstrip("#") for t in post["hashtags"]]
+    if post.get("audience") != "law of attraction":  # model tends to add these to every post
+        tags = [t for t in tags if not any(w in t.lower() for w in ("lawofattraction", "manifest"))]
+    tags = " ".join("#" + t for t in tags)
     disclaimer = "Educational content only. Not financial advice."
     return f"{post['caption']}\n\n{disclaimer}\n\n{tags}"[:2200]
