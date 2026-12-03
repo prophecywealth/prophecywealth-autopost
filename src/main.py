@@ -47,23 +47,29 @@ def main() -> None:
             if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and now - slot > dt.timedelta(minutes=90):
                 print("Scheduled run arrived too late for its slot; skipping.")
                 return
-        # Rotate post by post: trader, entrepreneur, law of attraction, trader, ...
-        last = history[-1].get("audience") if history else None
-        audience = ROTATION[(ROTATION.index(last) + 1) % len(ROTATION)] if last in ROTATION else ROTATION[0]
-        post = generate_post(audience, avoid=[h["quote"] for h in history])
-        stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
-        post["image"] = f"{stamp}.jpg"
-        render(post["quote"], f"posts/{post['image']}", label=LABELS[audience])
-        post["caption_full"] = full_caption(post)
-        json.dump(post, open("posts/pending.json", "w"), indent=2)
-        print(json.dumps(post, indent=2))
-        if args.dry_run or args.stage == "prepare":
-            return
+        # A previous run made a post but failed to publish it: retry that one instead.
+        if os.path.exists("posts/pending.json") and not args.dry_run:
+            print("Retrying the unpublished post from the previous run.")
+            if args.stage == "prepare":
+                return
+        else:
+            # Rotate post by post: trader, entrepreneur, law of attraction, trader, ...
+            last = history[-1].get("audience") if history else None
+            audience = ROTATION[(ROTATION.index(last) + 1) % len(ROTATION)] if last in ROTATION else ROTATION[0]
+            post = generate_post(audience, avoid=[h["quote"] for h in history])
+            stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
+            post["image"] = f"{stamp}.jpg"
+            render(post["quote"], f"posts/{post['image']}", label=LABELS[audience])
+            post["caption_full"] = full_caption(post)
+            json.dump(post, open("posts/pending.json", "w"), indent=2)
+            print(json.dumps(post, indent=2))
+            if args.dry_run or args.stage == "prepare":
+                return
 
-    from instagram import publish
+    from instagram import find_existing, publish
     post = json.load(open("posts/pending.json"))
     url = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/{post['image']}"
-    media_id = publish(url, post["caption_full"])
+    media_id = find_existing(post["caption_full"]) or publish(url, post["caption_full"])
     history.append({"date": post["image"][:13], "quote": post["quote"], "audience": post["audience"],
                     "image": post["image"], "caption": post["caption_full"], "media_id": media_id})
     json.dump(history, open(HISTORY, "w"), indent=2)
