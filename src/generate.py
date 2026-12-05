@@ -73,9 +73,11 @@ Return ONLY JSON with keys:
   "hashtags": 10-15 hashtags relevant to THIS post's topic only, as a list of strings without '#'"""
 
 
-def generate_post(audience: str | None = None, avoid: list[str] | None = None) -> dict:
+def generate_post(audience: str | None = None, avoid: list[str] | None = None,
+                  recent_themes: list[str] | None = None) -> dict:
     audience = audience or random.choice(list(AUDIENCES))
-    theme = random.choice(AUDIENCES[audience])
+    theme = random.choice([t for t in AUDIENCES[audience] if t not in (recent_themes or [])]
+                          or AUDIENCES[audience])
     prompt = f"{TOPICS[audience]} Theme: {theme}."
     if avoid:
         prompt += "\nDo not repeat these recent quotes:\n- " + "\n- ".join(avoid[-30:])

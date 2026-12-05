@@ -56,7 +56,9 @@ def main() -> None:
             # Rotate post by post: trader, entrepreneur, law of attraction, trader, ...
             last = history[-1].get("audience") if history else None
             audience = ROTATION[(ROTATION.index(last) + 1) % len(ROTATION)] if last in ROTATION else ROTATION[0]
-            post = generate_post(audience, avoid=[h["quote"] for h in history])
+            # Don't reuse a theme from roughly the last two weeks of this audience's posts.
+            recent = [h.get("theme") for h in history[-36:] if h.get("audience") == audience]
+            post = generate_post(audience, avoid=[h["quote"] for h in history], recent_themes=recent)
             stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
             post["image"] = f"{stamp}.jpg"
             render(post["quote"], f"posts/{post['image']}", label=LABELS[audience])
@@ -71,7 +73,7 @@ def main() -> None:
     url = f"{os.environ['IMAGE_BASE_URL'].rstrip('/')}/{post['image']}"
     media_id = find_existing(post["caption_full"]) or publish(url, post["caption_full"])
     history.append({"date": post["image"][:13], "quote": post["quote"], "audience": post["audience"],
-                    "image": post["image"], "caption": post["caption_full"], "media_id": media_id})
+                    "theme": post.get("theme"), "image": post["image"], "caption": post["caption_full"], "media_id": media_id})
     json.dump(history, open(HISTORY, "w"), indent=2)
     os.remove("posts/pending.json")
     print("Published", media_id)
