@@ -1,5 +1,6 @@
 """Generate one "mindset of a trader" post (quote + caption) with Claude."""
 import json
+import re
 import os
 import random
 
@@ -97,7 +98,8 @@ def generate_post(audience: str | None = None, avoid: list[str] | None = None,
 
 
 def full_caption(post: dict) -> str:
-    tags = [t.lstrip("#") for t in post["hashtags"]]
+    tags = [re.sub(r"\W", "", t) for t in post["hashtags"]]
+    tags = [t for t in tags if t]
     if post.get("audience") != "law of attraction":  # model tends to add these to every post
         tags = [t for t in tags if not any(w in t.lower() for w in ("lawofattraction", "manifest"))]
     tags = " ".join("#" + t for t in tags)
