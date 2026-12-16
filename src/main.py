@@ -57,7 +57,7 @@ def main() -> None:
             last = history[-1].get("audience") if history else None
             audience = ROTATION[(ROTATION.index(last) + 1) % len(ROTATION)] if last in ROTATION else ROTATION[0]
             # Don't reuse a theme from roughly the last two weeks of this audience's posts.
-            recent = [h.get("theme") for h in history[-36:] if h.get("audience") == audience]
+            recent = [h.get("theme") for h in history if h.get("audience") == audience][-8:]  # skip the 8 most recent of 12 themes
             post = generate_post(audience, avoid=[h["quote"] for h in history], recent_themes=recent)
             stamp = dt.datetime.utcnow().strftime("%Y%m%d-%H%M")
             post["image"] = f"{stamp}.jpg"
